@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum ContactType {
+  CONSULTING
+  WORKSHOP
+  BUSINESS
+  COURSE
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         Role         @default(USER)
+  createdAt    DateTime     @default(now())
+  orders       Order[]
+  enrollments  Enrollment[]
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  title       String
+  summary     String
+  price       Int // تومان
+  coverUrl    String?
+  published   Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  lessons     Lesson[]
+  orders      Order[]
+  enrollments Enrollment[]
+}
+
+model Lesson {
+  id       String  @id @default(cuid())
+  courseId String
+  course   Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title    String
+  videoUrl String? // لینک ویدئو (آپارات/فضای ابری)
+  position Int     @default(0)
+}
+
+model Order {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  courseId  String
+  course    Course      @relation(fields: [courseId], references: [id])
+  amount    Int
+  status    OrderStatus @default(PENDING)
+  authority String? // شناسه تراکنش درگاه
+  refId     String? // کد پیگیری پس از پرداخت
+  createdAt DateTime    @default(now())
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([userId, courseId])
+}
+
+model Article {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  excerpt   String
+  content   String
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Testimonial {
+  id        String  @id @default(cuid())
+  name      String
+  business  String?
+  quote     String
+  published Boolean @default(false)
+}
+
+model ContactMessage {
+  id        String      @id @default(cuid())
+  name      String
+  contact   String
+  type      ContactType
+  message   String?
+  createdAt DateTime    @default(now())
+  handled   Boolean     @default(false)
+}
